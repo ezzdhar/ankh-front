@@ -99,8 +99,8 @@ export function Navbar() {
     { href: "/", label: t("nav.home", { lng: isMounted ? undefined : "en" }), protected: false },
     { href: "/about", label: t("nav.about", { lng: isMounted ? undefined : "en" }), protected: false },
     { href: "/search", label: t("nav.products", { lng: isMounted ? undefined : "en" }), protected: false },
-    { href: "/cart", label: t("title", { ns: "cart", lng: isMounted ? undefined : "en" }), protected: true },
-    { href: "/wishlist", label: t("footer.wishlist", { lng: isMounted ? undefined : "en" }), protected: true },
+    { href: "/cart", label: t("title", { ns: "cart", lng: isMounted ? undefined : "en" }), protected: false },
+    { href: "/wishlist", label: t("footer.wishlist", { lng: isMounted ? undefined : "en" }), protected: false },
     { href: "/orders", label: t("footer.myOrders", { lng: isMounted ? undefined : "en" }), protected: true },
     {
       href: "/addresses",
@@ -180,7 +180,7 @@ export function Navbar() {
           </button>
           <button
             type="button"
-            onClick={(e) => handleProtectedClick(e, "/wishlist")}
+            onClick={() => router.push("/wishlist")}
             className="p-2 hover:opacity-60 transition-opacity hidden sm:flex items-center justify-center cursor-pointer"
             aria-label={t("footer.wishlist", { lng: isMounted ? undefined : "en" })}
           >
@@ -188,7 +188,7 @@ export function Navbar() {
           </button>
           <button
             type="button"
-            onClick={(e) => handleProtectedClick(e, "/cart")}
+            onClick={() => router.push("/cart")}
             className="p-2 hover:opacity-60 transition-opacity flex items-center justify-center cursor-pointer"
             aria-label="Cart"
           >

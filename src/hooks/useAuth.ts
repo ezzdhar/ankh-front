@@ -2,7 +2,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import i18n from "@/i18n";
 import { AxiosError } from "axios";
 import { ApiErrorResponse } from "@/types/api";
@@ -32,6 +32,7 @@ interface LoginResponse {
 
 export function useLogin() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { login: authLogin } = useAuth();
 
   return useMutation({
@@ -51,7 +52,9 @@ export function useLogin() {
         authLogin(data.data.token, data.data.user);
       }
       toast.success(data.message || i18n.t("success.login"));
-      router.push("/");
+      const destination =
+        searchParams?.get("from") || searchParams?.get("redirect") || "/";
+      router.push(destination);
     },
     onError: (error: AxiosError<ApiErrorResponse>) => {
       const errorMsg =

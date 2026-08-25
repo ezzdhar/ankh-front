@@ -11,6 +11,9 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import Cookies from "js-cookie";
 
+import { syncGuestCartToServer } from "@/hooks/useCart";
+import { syncGuestFavoritesToServer } from "@/hooks/useFavorite";
+
 interface User {
   id: number;
   name: string;
@@ -88,10 +91,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (userData) {
         localStorage.setItem("user", JSON.stringify(userData));
       }
+
       // Trigger profile refetch so Navbar and other components get fresh data
       queryClient.invalidateQueries({ queryKey: ["profile"] });
       queryClient.invalidateQueries({ queryKey: ["cart"] });
       queryClient.invalidateQueries({ queryKey: ["favorites"] });
+
+      // Automatically synchronize guest cart and favorites to the server
+      (async () => {
+        try {
+          await Promise.all([
+            syncGuestCartToServer(token),
+            syncGuestFavoritesToServer(token),
+          ]);
+        } catch (e) {
+          console.error("Failed to sync guest data on login", e);
+        } finally {
+          queryClient.invalidateQueries({ queryKey: ["cart"] });
+          queryClient.invalidateQueries({ queryKey: ["favorites"] });
+          queryClient.invalidateQueries({ queryKey: ["product"] });
+          queryClient.invalidateQueries({ queryKey: ["products"] });
+        }
+      })();
     },
     [queryClient],
   );

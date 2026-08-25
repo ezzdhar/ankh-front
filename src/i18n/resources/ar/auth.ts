@@ -112,6 +112,7 @@ const auth = {
   logoutConfirmTitle: "تأكيد تسجيل الخروج",
   logoutConfirmMessage: "هل أنت متأكد من تسجيل الخروج؟",
   loginRequiredGeneric: "يجب تسجيل الدخول أولاً للمتابعة",
+  pleaseSignInFirst: "يرجى تسجيل الدخول أولاً",
   myAddresses: "عناوينى",
   validation: {
     emailRequired: "البريد الإلكتروني مطلوب",

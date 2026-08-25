@@ -32,8 +32,16 @@ export function Footer() {
 
   const logoUrl = "/ANKH (2).png";
 
-  const handleProtectedLinkClick = (e: React.MouseEvent, href: string) => {
+  const handleProtectedLinkClick = (
+    e: React.MouseEvent,
+    href: string,
+    isProtected = true,
+  ) => {
     e.preventDefault();
+    if (!isProtected) {
+      router.push(href);
+      return;
+    }
     const token =
       typeof window !== "undefined"
         ? localStorage.getItem("token") || Cookies.get("token")
@@ -74,7 +82,7 @@ export function Footer() {
     {
       label: t("footer.wishlist", { lng: isMounted ? undefined : "en" }),
       href: "/wishlist",
-      protected: true,
+      protected: false,
     },
   ];
 
@@ -142,7 +150,9 @@ export function Footer() {
                 <li key={link.href}>
                   <button
                     type="button"
-                    onClick={(e) => handleProtectedLinkClick(e, link.href)}
+                    onClick={(e) =>
+                      handleProtectedLinkClick(e, link.href, link.protected)
+                    }
                     className="text-sm text-white/80 hover:text-white transition-all duration-200 hover:translate-x-1 rtl:hover:-translate-x-1 inline-block text-start cursor-pointer"
                   >
                     {link.label}

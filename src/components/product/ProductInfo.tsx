@@ -27,9 +27,8 @@ import Autoplay from "embla-carousel-autoplay";
 import { Product } from "@/hooks/useProducts";
 import { useAddToCart } from "@/hooks/useCart";
 import { useRouter } from "next/navigation";
-import { useToggleFavorite } from "@/hooks/useFavorite";
+import { useToggleFavorite, isGuestFavorite } from "@/hooks/useFavorite";
 import { useAuth } from "@/providers/AuthProvider";
-import Cookies from "js-cookie";
 import { toast } from "sonner";
 import {
   Select,
@@ -50,14 +49,6 @@ export function ProductInfo({ product }: { product: Product }) {
   const addToCart = useAddToCart();
   const toggleFavorite = useToggleFavorite();
 
-  const checkAuth = () => {
-    const token =
-      typeof window !== "undefined"
-        ? localStorage.getItem("token") || Cookies.get("token")
-        : null;
-    return isAuthenticated || !!token;
-  };
-
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href);
     toast.dismiss();
@@ -65,17 +56,10 @@ export function ProductInfo({ product }: { product: Product }) {
   };
 
   const handleToggleFavorite = () => {
-    if (!checkAuth()) {
-      toast.dismiss();
-      toast.error(
-        t("loginRequiredGeneric", {
-          ns: "auth",
-          lng: isMounted ? undefined : "en",
-        }) || "You must login first to continue",
-      );
-      return;
-    }
-    toggleFavorite.mutate(product.id);
+    toggleFavorite.mutate({
+      productId: product.id,
+      product,
+    });
   };
 
   // Extract variants
@@ -367,21 +351,12 @@ export function ProductInfo({ product }: { product: Product }) {
       product_id: product.id,
       product_variant_id: selectedVariant?.id,
       quantity,
+      product,
+      product_variant: selectedVariant,
     };
   };
 
   const handleAddToCart = () => {
-    if (!checkAuth()) {
-      toast.dismiss();
-      toast.error(
-        t("login.loginRequired", {
-          ns: "auth",
-          lng: isMounted ? undefined : "en",
-        }) || "You must login first to add products to cart",
-      );
-      return;
-    }
-
     const payload = getCartPayload();
     if (!payload) {
       return;
@@ -394,17 +369,6 @@ export function ProductInfo({ product }: { product: Product }) {
   };
 
   const handleBuyNow = () => {
-    if (!checkAuth()) {
-      toast.dismiss();
-      toast.error(
-        t("login.loginRequired", {
-          ns: "auth",
-          lng: isMounted ? undefined : "en",
-        }) || "You must login first to add products to cart",
-      );
-      return;
-    }
-
     const payload = getCartPayload();
     if (!payload) {
       return;
@@ -519,7 +483,11 @@ export function ProductInfo({ product }: { product: Product }) {
               size={18}
               className={cn(
                 toggleFavorite.isPending && "opacity-50",
-                product.is_favorited && "fill-current",
+                isMounted &&
+                  (isAuthenticated
+                    ? product.is_favorited
+                    : isGuestFavorite(product.id)) &&
+                  "fill-current",
               )}
             />
           </button>

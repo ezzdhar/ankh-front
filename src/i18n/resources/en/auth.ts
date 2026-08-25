@@ -113,6 +113,7 @@ const auth = {
   logoutConfirmTitle: "Logout Confirmation",
   logoutConfirmMessage: "Are you sure you want to log out?",
   loginRequiredGeneric: "You must login first to continue",
+  pleaseSignInFirst: "Please sign in first",
   myAddresses: "My Addresses",
   validation: {
     emailRequired: "Email is required",

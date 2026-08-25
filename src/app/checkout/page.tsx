@@ -13,17 +13,14 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuth } from "@/providers/AuthProvider";
-import { GuestAddressForm } from "@/components/checkout/GuestAddressForm";
 import { Loader } from "@/components/common/Loader";
 
 export default function CheckoutPage() {
-  return (
-    <CheckoutContent />
-  );
+  return <CheckoutContent />;
 }
 
 function CheckoutContent() {
-  const { t } = useTranslation("checkout");
+  const { t } = useTranslation(["checkout", "auth"]);
   const router = useRouter();
   const queryClient = useQueryClient();
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
@@ -41,13 +38,6 @@ function CheckoutContent() {
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(
     null,
   );
-  
-  // Guest state
-  const [guestData, setGuestData] = useState({
-    guest_name: "",
-    guest_phone: "",
-    guest_address: "",
-  });
 
   const [orderNotes, setOrderNotes] = useState("");
   const [selectedPaymentId, setSelectedPaymentId] = useState("cod");
@@ -59,6 +49,17 @@ function CheckoutContent() {
     return Math.random().toString(36).substring(2) + Date.now().toString(36);
   });
   const isCheckoutComplete = useRef(false);
+
+  // Redirect to login if user is not authenticated
+  useEffect(() => {
+    if (!isAuthLoading && !isAuthenticated) {
+      toast.dismiss();
+      toast.error(
+        t("pleaseSignInFirst", { ns: "auth" }) || "Please sign in first",
+      );
+      router.replace("/login?from=/checkout");
+    }
+  }, [isAuthLoading, isAuthenticated, router, t]);
 
   const items = useMemo(
     () => cartData?.data?.items || [],
@@ -74,7 +75,6 @@ function CheckoutContent() {
     }
 
     const calculatedSubTotal = items.reduce((acc, item) => {
-      // original_price is usually the higher one (before discount)
       const originalPrice = parseFloat(
         item.product_variant?.price ||
           item.product?.original_price?.toString() ||
@@ -88,20 +88,12 @@ function CheckoutContent() {
       return acc + parseFloat(item.unit_price) * item.quantity;
     }, 0);
 
-    // Product level discounts (Original Sum - Selling Sum)
     const productDiscount = calculatedSubTotal - calculatedSellingTotal;
-
-    // Coupon discount from backend (if provided in root)
     const cartDiscountAmount = parseFloat(cart?.discount_amount || "0");
-
-    // Total discount displayed = Product Discount + Coupon Discount
     const totalDiscount = productDiscount + cartDiscountAmount;
-
     const taxAmount = parseFloat(cart?.tax_amount || "0");
     const shippingCost = parseFloat(cart?.shipping_cost || "0");
 
-    // Final Total Calculation:
-    // Selling Total (already discounted by product offers) - Coupon Discount + Tax + Shipping
     const calculatedFinalTotal =
       calculatedSellingTotal - cartDiscountAmount + taxAmount + shippingCost;
 
@@ -118,40 +110,24 @@ function CheckoutContent() {
     if (addresses.length > 0 && selectedAddressId === null) {
       const defaultAddress =
         addresses.find((a) => a.is_default) || addresses[0];
-      // Defer update to avoid synchronous setState warning
       setTimeout(() => setSelectedAddressId(defaultAddress.id), 0);
     }
   }, [addresses, selectedAddressId]);
 
   const isCheckoutValid = useMemo(() => {
     if (items.length === 0) return false;
-    if (isAuthenticated) {
-      return !!selectedAddressId;
-    }
-    return (
-      guestData.guest_name.trim().length > 0 &&
-      guestData.guest_phone.trim().length > 0 &&
-      guestData.guest_address.trim().length > 0
-    );
-  }, [items.length, isAuthenticated, selectedAddressId, guestData]);
+    return !!selectedAddressId;
+  }, [items.length, selectedAddressId]);
 
   const handlePayNow = () => {
-    if (isAuthenticated) {
-      if (!selectedAddressId) {
-        toast.error(t("delivery.selectAddressError"));
-        return;
-      }
-    } else {
-      // Validate guest fields
-      if (!guestData.guest_name.trim() || !guestData.guest_phone.trim() || !guestData.guest_address.trim()) {
-        toast.error(t("guest.validationError") || "Please fill all required delivery details.");
-        return;
-      }
+    if (!selectedAddressId) {
+      toast.error(t("delivery.selectAddressError"));
+      return;
     }
 
     checkoutMutation.mutate(
       {
-        ...(isAuthenticated ? { address_id: selectedAddressId! } : { ...guestData }),
+        address_id: selectedAddressId,
         payment_gateway: selectedPaymentId,
         notes: orderNotes,
         idempotency_key: idempotencyKey,
@@ -159,10 +135,8 @@ function CheckoutContent() {
       {
         onSuccess: (data) => {
           if (data.success) {
-            // Mark checkout as complete to prevent cart-empty redirect
             isCheckoutComplete.current = true;
 
-            // Save order data to sessionStorage for the success page
             const orderSummary = {
               orderNumber: data.data?.order?.id || data.data?.id || "",
               items: items.map((item) => ({
@@ -188,7 +162,6 @@ function CheckoutContent() {
             };
             sessionStorage.setItem("lastOrder", JSON.stringify(orderSummary));
 
-            // Check for external payment URL (Paymob)
             const paymentUrl =
               data.data?.payment_url ||
               data.data?.redirect_url ||
@@ -221,12 +194,18 @@ function CheckoutContent() {
 
   // Redirect to cart if empty (but NOT after a successful checkout)
   useEffect(() => {
-    if (!isCartLoading && items.length === 0 && !isCheckoutComplete.current) {
+    if (
+      !isAuthLoading &&
+      isAuthenticated &&
+      !isCartLoading &&
+      items.length === 0 &&
+      !isCheckoutComplete.current
+    ) {
       router.push("/cart");
     }
-  }, [isCartLoading, items.length, router]);
+  }, [isAuthLoading, isAuthenticated, isCartLoading, items.length, router]);
 
-  if (isCartLoading || (isAuthenticated && isAddressesLoading) || isAuthLoading) {
+  if (isAuthLoading || !isAuthenticated || isCartLoading || isAddressesLoading) {
     return <Loader minHeight="min-h-screen" size="lg" />;
   }
 
@@ -244,18 +223,11 @@ function CheckoutContent() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
           {/* Left Column: Details */}
           <div className="lg:col-span-8 space-y-8">
-            {isAuthenticated ? (
-              <AddressSelector
-                addresses={addresses}
-                selectedId={selectedAddressId}
-                onSelect={setSelectedAddressId}
-              />
-            ) : (
-              <GuestAddressForm
-                value={guestData}
-                onChange={setGuestData}
-              />
-            )}
+            <AddressSelector
+              addresses={addresses}
+              selectedId={selectedAddressId}
+              onSelect={setSelectedAddressId}
+            />
 
             <OrderNotes value={orderNotes} onChange={setOrderNotes} />
 
@@ -286,7 +258,6 @@ function CheckoutContent() {
                 onApplyCoupon={(code) =>
                   applyCouponMutation.mutate(code, {
                     onSuccess: (data) => {
-                      console.log("[Coupon Apply Result]", data);
                       if (data?.success) {
                         setAppliedCouponCode(code);
                       }
@@ -302,7 +273,6 @@ function CheckoutContent() {
                 onRemoveCoupon={() =>
                   removeCouponMutation.mutate(undefined, {
                     onSuccess: (data) => {
-                      console.log("[Coupon Remove Result]", data);
                       if (data?.success !== false) {
                         setAppliedCouponCode("");
                       }
@@ -327,3 +297,4 @@ function CheckoutContent() {
     </div>
   );
 }
+

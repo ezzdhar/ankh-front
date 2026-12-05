@@ -161,7 +161,15 @@ export function useCart() {
       if (currentToken) {
         const response =
           await api.get<ApiResponse<CartData>>("/api/v1/cart-items");
-        return response.data;
+        const body = response.data;
+        // Drop items whose product was deleted (API returns "product": null),
+        // otherwise the cart/checkout pages crash reading item.product.images
+        if (body?.data?.items) {
+          body.data.items = body.data.items.filter(
+            (item) => item && item.product,
+          );
+        }
+        return body;
       }
 
       const items = getGuestCart();

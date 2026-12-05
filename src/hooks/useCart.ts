@@ -52,6 +52,50 @@ export interface CartData {
 }
 
 export const GUEST_CART_STORAGE_KEY = "ankh_guest_cart";
+export const GUEST_COUPON_STORAGE_KEY = "ankh_guest_coupon";
+
+/** Coupon code a guest applied (validated by the server, kept in the browser). */
+export function getGuestCoupon(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return localStorage.getItem(GUEST_COUPON_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setGuestCoupon(code: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (code) localStorage.setItem(GUEST_COUPON_STORAGE_KEY, code);
+    else localStorage.removeItem(GUEST_COUPON_STORAGE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+/** Items in the shape the guest coupon / checkout endpoints expect. */
+export function guestItemsPayload(items: CartItem[]) {
+  return items.map((item) => ({
+    product_id: item.product_id,
+    product_variant_id: item.product_variant_id || null,
+    quantity: item.quantity,
+  }));
+}
+
+/**
+ * Ask the server what a coupon is worth for these guest items.
+ * Throws (axios error) when the coupon can't be used.
+ */
+async function checkGuestCoupon(code: string, items: CartItem[]) {
+  const response = await api.post<
+    ApiResponse<{ coupon_code: string; discount_amount: number }>
+  >("/api/v1/guest-coupon", {
+    coupon_code: code,
+    items: guestItemsPayload(items),
+  });
+  return response.data;
+}
 
 export function getGuestCart(): CartItem[] {
   if (typeof window === "undefined") return [];
@@ -76,12 +120,16 @@ export function clearGuestCart(): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.removeItem(GUEST_CART_STORAGE_KEY);
+    localStorage.removeItem(GUEST_COUPON_STORAGE_KEY);
   } catch (e) {
     console.error("Failed to clear guest cart", e);
   }
 }
 
-export function calculateGuestCartTotals(items: CartItem[]): CartData {
+export function calculateGuestCartTotals(
+  items: CartItem[],
+  coupon: { code: string; discount: number } | null = null,
+): CartData {
   let subTotal = 0;
   let total = 0;
 
@@ -98,16 +146,19 @@ export function calculateGuestCartTotals(items: CartItem[]): CartData {
     total += unitPrice * item.quantity;
   });
 
-  const discount = Math.max(0, subTotal - total);
+  // discount_amount is the coupon discount only, like the server cart.
+  // (Product discounts are already in unit_price and are worked out by the
+  // cart/checkout pages from the items; adding them here counted them twice.)
+  const couponDiscount = coupon ? Math.min(coupon.discount, total) : 0;
 
   return {
     items,
     sub_total: subTotal.toFixed(2),
     tax_amount: "0.00",
-    discount_amount: discount.toFixed(2),
+    discount_amount: couponDiscount.toFixed(2),
     shipping_cost: "0.00",
-    total: total.toFixed(2),
-    coupon_code: null,
+    total: (total - couponDiscount).toFixed(2),
+    coupon_code: coupon?.code ?? null,
   };
 }
 
@@ -173,7 +224,30 @@ export function useCart() {
       }
 
       const items = getGuestCart();
-      const cartData = calculateGuestCartTotals(items);
+
+      // Re-check a stored coupon against the current items; drop it if it
+      // no longer applies (e.g. the cart went below the minimum order).
+      let coupon: { code: string; discount: number } | null = null;
+      const couponCode = getGuestCoupon();
+      if (couponCode && items.length > 0) {
+        try {
+          const result = await checkGuestCoupon(couponCode, items);
+          if (result.success) {
+            coupon = {
+              code: result.data.coupon_code,
+              discount: Number(result.data.discount_amount) || 0,
+            };
+          } else {
+            setGuestCoupon(null);
+          }
+        } catch {
+          setGuestCoupon(null);
+        }
+      } else if (couponCode) {
+        setGuestCoupon(null);
+      }
+
+      const cartData = calculateGuestCartTotals(items, coupon);
       return {
         success: true,
         status: 200,
@@ -457,6 +531,20 @@ export function useApplyCoupon() {
         throw new Error(i18n.t("cart:couponError"));
       }
 
+      const token =
+        typeof window !== "undefined"
+          ? localStorage.getItem("token") || Cookies.get("token")
+          : null;
+
+      // Guest: check the coupon on the server, then keep it in the browser
+      if (!token) {
+        const result = await checkGuestCoupon(normalizedCouponCode, getGuestCart());
+        if (result.success) {
+          setGuestCoupon(result.data.coupon_code);
+        }
+        return result as ApiResponse;
+      }
+
       const formData = new FormData();
       formData.append("coupon_code", normalizedCouponCode);
 
@@ -495,6 +583,16 @@ export function useRemoveCoupon() {
 
   return useMutation({
     mutationFn: async () => {
+      const token =
+        typeof window !== "undefined"
+          ? localStorage.getItem("token") || Cookies.get("token")
+          : null;
+
+      if (!token) {
+        setGuestCoupon(null);
+        return { success: true, status: 200, message: "", data: null, paginate: null } as ApiResponse;
+      }
+
       const response = await api.delete<ApiResponse>("/api/v1/coupon/remove");
       return response.data;
     },

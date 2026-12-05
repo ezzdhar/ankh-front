@@ -136,7 +136,7 @@ export function CheckoutSummary({
 
       <div className="h-px bg-[#3A0F0E]/10 my-6" />
 
-      {/* Coupon Section (only when coupons are available, e.g. not for guests) */}
+      {/* Coupon Section (shown when the page passes a handler) */}
       {onApplyCoupon && (
       <>
       <div className="space-y-3">

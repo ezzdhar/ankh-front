@@ -19,6 +19,7 @@ export interface GuestCheckoutData {
   city_id: string;
   address_details: string;
   postal_code: string;
+  coupon_code?: string;
   items: { product_id: number; product_variant_id?: number | null; quantity: number }[];
 }
 

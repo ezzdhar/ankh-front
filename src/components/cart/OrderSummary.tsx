@@ -56,7 +56,7 @@ export function OrderSummary({
         </div>
       </div>
 
-      {/* Coupons need an account, so hide the box for guests */}
+      {/* Coupon box (shown when the page passes a handler) */}
       {onApplyCoupon && (
       <div className="space-y-3">
         <label className="text-sm text-[#3A0F0E] block">

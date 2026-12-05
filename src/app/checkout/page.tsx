@@ -6,7 +6,12 @@ import { AddressSelector } from "@/components/checkout/AddressSelector";
 import { OrderNotes } from "@/components/checkout/OrderNotes";
 import { PaymentMethods } from "@/components/checkout/PaymentMethods";
 import { CheckoutSummary } from "@/components/checkout/CheckoutSummary";
-import { useCart, useApplyCoupon, useRemoveCoupon } from "@/hooks/useCart";
+import {
+  useCart,
+  useApplyCoupon,
+  useRemoveCoupon,
+  guestItemsPayload,
+} from "@/hooks/useCart";
 import { useAddresses } from "@/hooks/useAddresses";
 import { useCheckout, useGuestCheckout } from "@/hooks/useCheckout";
 import {
@@ -195,11 +200,8 @@ function CheckoutContent() {
           ...guestData,
           payment_gateway: selectedPaymentId,
           notes: orderNotes,
-          items: items.map((item) => ({
-            product_id: item.product_id,
-            product_variant_id: item.product_variant_id || null,
-            quantity: item.quantity,
-          })),
+          coupon_code: cart?.coupon_code || undefined,
+          items: guestItemsPayload(items),
         },
         { onSuccess: handleOrderSuccess, onError: handleOrderError },
       );
@@ -298,7 +300,7 @@ function CheckoutContent() {
                 isSubmitting={checkoutMutation.isPending || guestCheckoutMutation.isPending}
                 isValid={isCheckoutValid}
                 couponCode={cart?.coupon_code || appliedCouponCode}
-                onApplyCoupon={!isAuthenticated ? undefined : (code) =>
+                onApplyCoupon={(code) =>
                   applyCouponMutation.mutate(code, {
                     onSuccess: (data) => {
                       if (data?.success) {
@@ -313,7 +315,7 @@ function CheckoutContent() {
                     },
                   })
                 }
-                onRemoveCoupon={!isAuthenticated ? undefined : () =>
+                onRemoveCoupon={() =>
                   removeCouponMutation.mutate(undefined, {
                     onSuccess: (data) => {
                       if (data?.success !== false) {

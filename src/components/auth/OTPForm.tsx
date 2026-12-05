@@ -5,6 +5,7 @@ import { useTranslation } from "@/i18n/hooks";
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useVerifyCode, useForgotPassword } from "@/hooks/useAuth";
+import { useAuth } from "@/providers/AuthProvider";
 import {
   InputOTP,
   InputOTPGroup,
@@ -28,6 +29,7 @@ export function OTPForm({ isResetMode }: OTPFormProps) {
 
   // Verification Hook
   const { mutate: verifyCode, isPending: isLoading } = useVerifyCode();
+  const { login: authLogin } = useAuth();
 
   // Resend Hook
   const { mutate: resendCode, isPending: isResending } = useForgotPassword();
@@ -75,12 +77,20 @@ export function OTPForm({ isResetMode }: OTPFormProps) {
         isReset: cleanMode === "reset",
       },
       {
-        onSuccess: () => {
-          // Redirection logic based on mode
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        onSuccess: (data: any) => {
           const cleanMode = mode?.trim().toLowerCase();
 
           if (cleanMode === "reset") {
             router.push(`/reset-password?email=${encodeURIComponent(email)}`);
+            return;
+          }
+
+          // New account verified: the API already returns a login token,
+          // so sign the customer in instead of sending them to /login.
+          if (data?.data?.token) {
+            authLogin(data.data.token, data.data.user);
+            router.push("/");
           } else {
             router.push("/login");
           }

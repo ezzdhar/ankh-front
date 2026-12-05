@@ -17,6 +17,7 @@ import MessageError from "@/components/ui/MessageError";
 import InputField from "@/components/ui/InputField";
 import { useProfile } from "@/hooks/useProfile";
 import { Loader } from "@/components/common/Loader";
+import { DeleteAccountDialog } from "./DeleteAccountDialog";
 
 const profileSchema = (t: (key: string) => string) =>
   z.object({
@@ -238,6 +239,14 @@ export function ProfileForm() {
             </Button>
           </div>
         </form>
+
+        {/* Danger zone: delete account */}
+        <div className="mt-8 pt-6 border-t border-[#EBE5E0] space-y-3">
+          <p className="text-xs text-[#8C8C8C] text-center">
+            {t("deleteAccount.hint")}
+          </p>
+          <DeleteAccountDialog />
+        </div>
       </div>
     </div>
   );

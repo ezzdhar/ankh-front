@@ -135,7 +135,7 @@ export function useProfile() {
       return response.data;
     },
     onSuccess: () => {
-      toast.success("Account deleted successfully");
+      toast.success(i18n.t("profile:deleteAccount.success"));
       authLogout();
       router.push("/");
     },

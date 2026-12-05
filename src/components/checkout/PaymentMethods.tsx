@@ -3,6 +3,8 @@
 import { useTranslation } from "@/i18n/hooks";
 import { CreditCard, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useEffect } from "react";
+import { usePaymentGateways } from "@/hooks/usePaymentGateways";
 
 interface PaymentMethod {
   id: string;
@@ -17,19 +19,23 @@ interface PaymentMethodsProps {
 
 export function PaymentMethods({ selectedId, onSelect }: PaymentMethodsProps) {
   const { t } = useTranslation("checkout");
+  const { data: gateways = [], isLoading } = usePaymentGateways();
 
-  const methods: PaymentMethod[] = [
-    {
-      id: "cod",
-      label: t("payment.cod"),
-      icon: <Wallet size={20} />,
-    },
-    {
-      id: "paymob",
-      label: t("payment.paymob"),
-      icon: <CreditCard size={20} />,
-    },
-  ];
+  // Only the gateways switched on in the dashboard
+  const methods: PaymentMethod[] = gateways.map((gateway) => ({
+    id: gateway.slug,
+    label: t(`payment.${gateway.slug}`, { defaultValue: gateway.name }),
+    icon: gateway.slug === "cod" ? <Wallet size={20} /> : <CreditCard size={20} />,
+  }));
+
+  // Keep the selection valid: pick the default gateway when the current one isn't offered
+  useEffect(() => {
+    if (!gateways.length) return;
+    if (!gateways.some((gateway) => gateway.slug === selectedId)) {
+      const fallback = gateways.find((gateway) => gateway.is_default) ?? gateways[0];
+      onSelect(fallback.slug);
+    }
+  }, [gateways, selectedId, onSelect]);
 
   return (
     <div className="bg-[#FCF7F1]/50 border border-[#3A0F0E]/10 rounded-sm p-6 space-y-4">
@@ -39,6 +45,12 @@ export function PaymentMethods({ selectedId, onSelect }: PaymentMethodsProps) {
       </div>
 
       <div className="space-y-3">
+        {isLoading && (
+          <div className="h-14 rounded-lg bg-[#3A0F0E]/5 animate-pulse" />
+        )}
+        {!isLoading && methods.length === 0 && (
+          <p className="text-sm text-[#3A0F0E]/60">{t("payment.noneAvailable")}</p>
+        )}
         {methods.map((method) => (
           <label
             key={method.id}

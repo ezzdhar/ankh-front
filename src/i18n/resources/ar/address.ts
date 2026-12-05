@@ -44,6 +44,7 @@ const address = {
     buildingRequired: "رقم المبنى مطلوب",
     phoneRequired: "رقم الهاتف مطلوب",
     postalCodeRequired: "الرمز البريدي مطلوب",
+    postalCodeInvalid: "الرمز البريدي لازم يكون 5 أرقام",
   },
 };
 

@@ -44,6 +44,7 @@ const address = {
     buildingRequired: "Building number is required",
     phoneRequired: "Phone number is required",
     postalCodeRequired: "Postal code is required",
+    postalCodeInvalid: "Postal code must be 5 digits",
   },
 };
 

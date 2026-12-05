@@ -44,7 +44,8 @@ const addressSchema = (t: (key: string) => string) =>
       .min(1, { message: t("validation.streetRequired") }),
     postal_code: z
       .string()
-      .min(1, { message: t("validation.postalCodeRequired") || "Postal code is required" }),
+      .min(1, { message: t("validation.postalCodeRequired") || "Postal code is required" })
+      .regex(/^\d{5}$/, { message: t("validation.postalCodeInvalid") || "Postal code must be 5 digits" }),
     is_default: z.boolean(),
   });
 

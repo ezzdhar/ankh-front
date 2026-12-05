@@ -6,9 +6,21 @@ import { AddressSelector } from "@/components/checkout/AddressSelector";
 import { OrderNotes } from "@/components/checkout/OrderNotes";
 import { PaymentMethods } from "@/components/checkout/PaymentMethods";
 import { CheckoutSummary } from "@/components/checkout/CheckoutSummary";
-import { useCart, useApplyCoupon, useRemoveCoupon } from "@/hooks/useCart";
+import {
+  useCart,
+  useApplyCoupon,
+  useRemoveCoupon,
+  guestItemsPayload,
+} from "@/hooks/useCart";
 import { useAddresses } from "@/hooks/useAddresses";
-import { useCheckout } from "@/hooks/useCheckout";
+import { useCheckout, useGuestCheckout } from "@/hooks/useCheckout";
+import {
+  GuestAddressForm,
+  emptyGuestData,
+  validateGuestData,
+  type GuestData,
+  type GuestErrors,
+} from "@/components/checkout/GuestAddressForm";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -34,6 +46,9 @@ function CheckoutContent() {
   const removeCouponMutation = useRemoveCoupon();
   const { data: addressesData, isLoading: isAddressesLoading } = useAddresses();
   const checkoutMutation = useCheckout();
+  const guestCheckoutMutation = useGuestCheckout();
+  const [guestData, setGuestData] = useState<GuestData>(emptyGuestData);
+  const [guestErrors, setGuestErrors] = useState<GuestErrors>({});
 
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(
     null,
@@ -50,16 +65,6 @@ function CheckoutContent() {
   });
   const isCheckoutComplete = useRef(false);
 
-  // Redirect to login if user is not authenticated
-  useEffect(() => {
-    if (!isAuthLoading && !isAuthenticated) {
-      toast.dismiss();
-      toast.error(
-        t("pleaseSignInFirst", { ns: "auth" }) || "Please sign in first",
-      );
-      router.replace("/login?from=/checkout");
-    }
-  }, [isAuthLoading, isAuthenticated, router, t]);
 
   const items = useMemo(
     () => cartData?.data?.items || [],
@@ -116,10 +121,93 @@ function CheckoutContent() {
 
   const isCheckoutValid = useMemo(() => {
     if (items.length === 0) return false;
+    // Guests fill a form; it is validated when they press "Pay now"
+    if (!isAuthenticated) return true;
     return !!selectedAddressId;
-  }, [items.length, selectedAddressId]);
+  }, [items.length, selectedAddressId, isAuthenticated]);
+
+  // Shared by logged-in and guest checkout
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const handleOrderSuccess = (data: any) => {
+    if (data.success) {
+      isCheckoutComplete.current = true;
+
+      const orderSummary = {
+        orderNumber: data.data?.order?.id || data.data?.id || "",
+        items: items.map((item) => ({
+          id: item.id,
+          title:
+            item.product?.name || item.product_variant?.name || "Product",
+          price: parseFloat(item.unit_price),
+          image:
+            item.product?.main_image ||
+            item.product?.image ||
+            (item.product?.images?.[0]
+              ? typeof item.product.images[0] === "string"
+                ? item.product.images[0]
+                : item.product.images[0]?.url
+              : ""),
+          quantity: item.quantity,
+        })),
+        totalPieces: items.reduce((acc, item) => acc + item.quantity, 0),
+        totalCost: subTotal,
+        discount: totalDiscount,
+        vat: tax,
+        finalTotal: finalTotal,
+      };
+      sessionStorage.setItem("lastOrder", JSON.stringify(orderSummary));
+
+      const paymentUrl =
+        data.data?.payment_url ||
+        data.data?.redirect_url ||
+        data.data?.url;
+
+      if (paymentUrl) {
+        window.location.href = paymentUrl;
+      } else {
+        router.push("/order-success");
+      }
+    } else {
+      toast.error(data.message || t("failed.message"));
+    }
+  };
+
+  const handleOrderError = (error: unknown) => {
+    console.error("Checkout error:", error);
+    const maybeError = error as {
+      response?: { data?: { message?: string } };
+      message?: string;
+    };
+    const message =
+      maybeError.response?.data?.message ||
+      maybeError.message ||
+      t("failed.message");
+    toast.error(message);
+  };
 
   const handlePayNow = () => {
+    // Guest checkout: validate the form, then send the browser cart
+    if (!isAuthenticated) {
+      const errors = validateGuestData(guestData, t);
+      setGuestErrors(errors);
+      if (Object.keys(errors).length > 0) {
+        toast.error(t("guest.validationError"));
+        return;
+      }
+
+      guestCheckoutMutation.mutate(
+        {
+          ...guestData,
+          payment_gateway: selectedPaymentId,
+          notes: orderNotes,
+          coupon_code: cart?.coupon_code || undefined,
+          items: guestItemsPayload(items),
+        },
+        { onSuccess: handleOrderSuccess, onError: handleOrderError },
+      );
+      return;
+    }
+
     if (!selectedAddressId) {
       toast.error(t("delivery.selectAddressError"));
       return;
@@ -132,63 +220,7 @@ function CheckoutContent() {
         notes: orderNotes,
         idempotency_key: idempotencyKey,
       },
-      {
-        onSuccess: (data) => {
-          if (data.success) {
-            isCheckoutComplete.current = true;
-
-            const orderSummary = {
-              orderNumber: data.data?.order?.id || data.data?.id || "",
-              items: items.map((item) => ({
-                id: item.id,
-                title:
-                  item.product?.name || item.product_variant?.name || "Product",
-                price: parseFloat(item.unit_price),
-                image:
-                  item.product?.main_image ||
-                  item.product?.image ||
-                  (item.product?.images?.[0]
-                    ? typeof item.product.images[0] === "string"
-                      ? item.product.images[0]
-                      : item.product.images[0]?.url
-                    : ""),
-                quantity: item.quantity,
-              })),
-              totalPieces: items.reduce((acc, item) => acc + item.quantity, 0),
-              totalCost: subTotal,
-              discount: totalDiscount,
-              vat: tax,
-              finalTotal: finalTotal,
-            };
-            sessionStorage.setItem("lastOrder", JSON.stringify(orderSummary));
-
-            const paymentUrl =
-              data.data?.payment_url ||
-              data.data?.redirect_url ||
-              data.data?.url;
-
-            if (paymentUrl) {
-              window.location.href = paymentUrl;
-            } else {
-              router.push("/order-success");
-            }
-          } else {
-            toast.error(data.message || t("failed.message"));
-          }
-        },
-        onError: (error: unknown) => {
-          console.error("Checkout error:", error);
-          const maybeError = error as {
-            response?: { data?: { message?: string } };
-            message?: string;
-          };
-          const message =
-            maybeError.response?.data?.message ||
-            maybeError.message ||
-            t("failed.message");
-          toast.error(message);
-        },
-      },
+      { onSuccess: handleOrderSuccess, onError: handleOrderError },
     );
   };
 
@@ -196,16 +228,15 @@ function CheckoutContent() {
   useEffect(() => {
     if (
       !isAuthLoading &&
-      isAuthenticated &&
       !isCartLoading &&
       items.length === 0 &&
       !isCheckoutComplete.current
     ) {
       router.push("/cart");
     }
-  }, [isAuthLoading, isAuthenticated, isCartLoading, items.length, router]);
+  }, [isAuthLoading, isCartLoading, items.length, router]);
 
-  if (isAuthLoading || !isAuthenticated || isCartLoading || isAddressesLoading) {
+  if (isAuthLoading || isCartLoading || (isAuthenticated && isAddressesLoading)) {
     return <Loader minHeight="min-h-screen" size="lg" />;
   }
 
@@ -223,11 +254,25 @@ function CheckoutContent() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
           {/* Left Column: Details */}
           <div className="lg:col-span-8 space-y-8">
-            <AddressSelector
-              addresses={addresses}
-              selectedId={selectedAddressId}
-              onSelect={setSelectedAddressId}
-            />
+            {isAuthenticated ? (
+              <AddressSelector
+                addresses={addresses}
+                selectedId={selectedAddressId}
+                onSelect={setSelectedAddressId}
+              />
+            ) : (
+              <GuestAddressForm
+                value={guestData}
+                onChange={(data) => {
+                  setGuestData(data);
+                  // Clear errors of fields the guest is fixing
+                  if (Object.keys(guestErrors).length) {
+                    setGuestErrors(validateGuestData(data, t));
+                  }
+                }}
+                errors={guestErrors}
+              />
+            )}
 
             <OrderNotes value={orderNotes} onChange={setOrderNotes} />
 
@@ -252,7 +297,7 @@ function CheckoutContent() {
                 shipping={parseFloat(cart?.shipping_cost || "0")}
                 finalTotal={finalTotal}
                 onPayNow={handlePayNow}
-                isSubmitting={checkoutMutation.isPending}
+                isSubmitting={checkoutMutation.isPending || guestCheckoutMutation.isPending}
                 isValid={isCheckoutValid}
                 couponCode={cart?.coupon_code || appliedCouponCode}
                 onApplyCoupon={(code) =>

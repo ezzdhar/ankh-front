@@ -31,7 +31,6 @@ const profile = {
   },
   deleteAccount: {
     button: "Delete account",
-    hint: "Deleting your account is permanent and cannot be undone.",
     title: "Are you sure you want to delete your account?",
     description:
       "Your account will be permanently deleted and cannot be recovered. All of the following will be deleted:",

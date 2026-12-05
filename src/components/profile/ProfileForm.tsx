@@ -241,10 +241,7 @@ export function ProfileForm() {
         </form>
 
         {/* Danger zone: delete account */}
-        <div className="mt-8 pt-6 border-t border-[#EBE5E0] space-y-3">
-          <p className="text-xs text-[#8C8C8C] text-center">
-            {t("deleteAccount.hint")}
-          </p>
+        <div className="mt-8 pt-6 border-t border-[#EBE5E0]">
           <DeleteAccountDialog />
         </div>
       </div>

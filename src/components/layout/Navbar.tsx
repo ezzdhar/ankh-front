@@ -208,7 +208,7 @@ export function Navbar() {
               aria-label="Logout"
               onClick={openLogoutModal}
             >
-              <LogOut size={24} strokeWidth={1} />
+              <LogOut size={24} strokeWidth={1} className={isArabic ? "-scale-x-100" : undefined} />
             </button>
           )}
         </div>
@@ -314,7 +314,7 @@ export function Navbar() {
                       className="flex items-center gap-4 text-red-600 font-primary text-lg font-medium hover:opacity-60 transition-opacity cursor-pointer"
                       onClick={openLogoutModal}
                     >
-                      <LogOut size={24} strokeWidth={1} />
+                      <LogOut size={24} strokeWidth={1} className={isArabic ? "-scale-x-100" : undefined} />
                       {t("logout", { ns: "auth", lng: isMounted ? undefined : "en" })}
                     </button>
                   ) : (

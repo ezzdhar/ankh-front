@@ -3,12 +3,8 @@
 import { useTranslation } from "@/i18n/hooks";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
-import { useAuth } from "@/providers/AuthProvider";
-import { toast } from "sonner";
-import Cookies from "js-cookie";
 
 interface OrderSummaryProps {
   totalPieces: number;
@@ -35,25 +31,7 @@ export function OrderSummary({
 }: OrderSummaryProps) {
   const { t } = useTranslation(["cart", "auth"]);
   const [promoCode, setPromoCode] = useState("");
-  const router = useRouter();
-  const { isAuthenticated } = useAuth();
 
-  const handleCheckoutClick = (e: React.MouseEvent) => {
-    const token =
-      typeof window !== "undefined"
-        ? localStorage.getItem("token") || Cookies.get("token")
-        : null;
-    const isUserAuth = isAuthenticated || !!token;
-
-    if (!isUserAuth) {
-      e.preventDefault();
-      toast.dismiss();
-      toast.error(
-        t("pleaseSignInFirst", { ns: "auth" }) || "Please sign in first",
-      );
-      router.push("/login?from=/checkout");
-    }
-  };
 
   return (
     <div className="bg-[#FCF7F1]/50 border border-[#3A0F0E]/10 rounded-lg p-6 md:p-8 space-y-8 h-fit">
@@ -78,6 +56,8 @@ export function OrderSummary({
         </div>
       </div>
 
+      {/* Coupons need an account, so hide the box for guests */}
+      {onApplyCoupon && (
       <div className="space-y-3">
         <label className="text-sm text-[#3A0F0E] block">
           {t("summary.promoCode") || "Do you have a promo code"}
@@ -113,6 +93,7 @@ export function OrderSummary({
           </div>
         )}
       </div>
+      )}
 
       <div className="space-y-4 pt-4 border-t border-[#3A0F0E]/10">
         <div className="flex justify-between items-center text-sm md:text-base">
@@ -152,7 +133,7 @@ export function OrderSummary({
 
       <div className="flex flex-col gap-3 pt-4">
         <Button
-          onClick={handleCheckoutClick}
+         
           asChild
           className="w-full h-12 bg-[#310E0E]! hover:bg-[#310E0E]/90! text-white! rounded-full uppercase text-xs tracking-widest transition-all font-bold cursor-pointer"
         >

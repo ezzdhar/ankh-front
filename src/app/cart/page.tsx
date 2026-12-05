@@ -17,10 +17,12 @@ import {
   useRemoveCoupon,
 } from "@/hooks/useCart";
 import { useRandomProducts } from "@/hooks/useProducts";
+import { useAuth } from "@/providers/AuthProvider";
 
 export default function CartPage() {
   const { t } = useTranslation("cart");
   const { data: cartData, isLoading } = useCart();
+  const { isAuthenticated } = useAuth();
   const updateItem = useUpdateCartItem();
   const removeItem = useRemoveCartItem();
   const applyCoupon = useApplyCoupon();
@@ -161,8 +163,8 @@ export default function CartPage() {
                   vat={tax}
                   finalTotal={finalTotal}
                   couponCode={cart?.coupon_code || ""}
-                  onApplyCoupon={handleApplyCoupon}
-                  onRemoveCoupon={handleRemoveCoupon}
+                  onApplyCoupon={isAuthenticated ? handleApplyCoupon : undefined}
+                  onRemoveCoupon={isAuthenticated ? handleRemoveCoupon : undefined}
                   isApplyingCoupon={applyCoupon.isPending}
                 />
               </div>

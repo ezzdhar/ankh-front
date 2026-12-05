@@ -136,7 +136,9 @@ export function CheckoutSummary({
 
       <div className="h-px bg-[#3A0F0E]/10 my-6" />
 
-      {/* Coupon Section */}
+      {/* Coupon Section (only when coupons are available, e.g. not for guests) */}
+      {onApplyCoupon && (
+      <>
       <div className="space-y-3">
         <label className="text-sm text-[#3A0F0E] opacity-80 block">
           {t("cart:summary.promoCode")}
@@ -177,6 +179,8 @@ export function CheckoutSummary({
       </div>
 
       <div className="h-px bg-[#3A0F0E]/10 my-6" />
+      </>
+      )}
 
       <div className="space-y-4">
         <div className="flex justify-between items-center text-sm md:text-base">

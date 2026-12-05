@@ -18,7 +18,6 @@ export interface SiteSettings {
   shipping_policy: string;
   shipping_returns: string;
   google_client_id: string | null;
-  google_client_secret: string | null;
   google_redirect_uri: string;
 }
 

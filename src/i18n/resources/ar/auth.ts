@@ -114,6 +114,12 @@ const auth = {
   loginRequiredGeneric: "يجب تسجيل الدخول أولاً للمتابعة",
   pleaseSignInFirst: "يرجى تسجيل الدخول أولاً",
   myAddresses: "عناوينى",
+  social: {
+    or: "أو",
+    google: "المتابعة باستخدام Google",
+    googleFailed: "تعذّر تسجيل الدخول بحساب Google، حاول مرة أخرى.",
+    googleUnavailable: "تسجيل الدخول بـ Google غير متاح حاليًا.",
+  },
   validation: {
     emailRequired: "البريد الإلكتروني مطلوب",
     emailInvalid: "بريد إلكتروني غير صالح",

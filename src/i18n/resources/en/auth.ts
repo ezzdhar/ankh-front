@@ -115,6 +115,12 @@ const auth = {
   loginRequiredGeneric: "You must login first to continue",
   pleaseSignInFirst: "Please sign in first",
   myAddresses: "My Addresses",
+  social: {
+    or: "or",
+    google: "Continue with Google",
+    googleFailed: "Could not sign in with Google. Please try again.",
+    googleUnavailable: "Google sign-in is not available right now.",
+  },
   validation: {
     emailRequired: "Email is required",
     emailInvalid: "Invalid email address",

@@ -10,6 +10,7 @@ import Link from "next/link";
 
 import { CustomPhoneInput } from "@/components/ui/CustomPhoneInput";
 import { Button } from "@/components/ui/button";
+import { GoogleSignInButton } from "./GoogleSignInButton";
 import { Checkbox } from "@/components/ui/checkbox";
 import InputField from "@/components/ui/InputField";
 import MessageError from "@/components/ui/MessageError";
@@ -249,6 +250,9 @@ export function RegisterForm() {
           >
             {t("register.submit")}
           </Button>
+
+          {/* Sign in with Google (shown when a Google Client ID is set) */}
+          <GoogleSignInButton />
 
           {/* Login Link */}
           <div className="text-center mt-2">

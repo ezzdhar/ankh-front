@@ -127,9 +127,13 @@ export function useVerifyCode() {
       }
 
       toast.success(
-        i18n.language === "ar"
-          ? "تم التحقق من الحساب بنجاح! يرجى تسجيل الدخول."
-          : "Account verified successfully! Please log in.",
+        variables.isReset
+          ? i18n.language === "ar"
+            ? "تم التحقق بنجاح."
+            : "Verified successfully."
+          : i18n.language === "ar"
+            ? "تم تفعيل حسابك وتسجيل دخولك بنجاح!"
+            : "Your account is verified and you're signed in!",
       );
     },
     onError: (error: AxiosError<ApiErrorResponse>) => {

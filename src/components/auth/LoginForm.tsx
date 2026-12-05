@@ -9,6 +9,7 @@ import { useTranslation } from "@/i18n/hooks";
 import { Mail, Phone, Lock } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { GoogleSignInButton } from "./GoogleSignInButton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
@@ -268,6 +269,9 @@ export function LoginForm() {
           >
             {t("login.submit")}
           </Button>
+
+          {/* Sign in with Google (shown when a Google Client ID is set) */}
+          <GoogleSignInButton />
 
           {/* Register Link */}
           <div className="text-center mt-0">
